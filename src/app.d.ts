@@ -5,6 +5,7 @@ declare global {
         interface Locals {
             user: SessionUser | null;
             session: Session | null;
+            sessionExpired: boolean;
         }
     }
 }

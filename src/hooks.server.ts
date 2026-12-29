@@ -16,6 +16,7 @@ if (!building) {
 
 export const handle: Handle = async ({ event, resolve }) => {
     const token = event.cookies.get(SESSION_COOKIE_NAME);
+    event.locals.sessionExpired = false;
 
     if (!token) {
         event.locals.user = null;
@@ -23,7 +24,8 @@ export const handle: Handle = async ({ event, resolve }) => {
         return resolve(event);
     }
 
-    const { session, user } = await validateSessionToken(token);
+    const { session, user, expired } = await validateSessionToken(token);
+    event.locals.sessionExpired = expired;
 
     if (session) {
         setSessionTokenCookie(event, token, session.expiresAt);

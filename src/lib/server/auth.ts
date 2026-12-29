@@ -7,8 +7,8 @@ import { sessions } from './db/schema/sessions';
 import { users } from './db/schema/users';
 
 const SESSION_COOKIE_NAME = 'session';
-const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 30;
-const SESSION_RENEWAL_THRESHOLD_MS = 1000 * 60 * 60 * 24 * 15;
+const SESSION_IDLE_TIMEOUT_MS = 1000 * 60 * 60 * 8;
+const SESSION_ACTIVITY_PERSIST_INTERVAL_MS = 1000 * 60 * 5;
 
 export type Session = { id: string; userId: number; expiresAt: Date };
 export type SessionUser = {
@@ -28,27 +28,28 @@ export function hashToken(token: string): string {
 }
 
 export async function createSession(token: string, userId: number): Promise<Session> {
+    const now = new Date();
     const session: Session = {
         id: hashToken(token),
         userId,
-        expiresAt: new Date(Date.now() + SESSION_DURATION_MS)
+        expiresAt: new Date(now.getTime() + SESSION_IDLE_TIMEOUT_MS)
     };
 
-    await db.insert(sessions).values(session);
+    await db.insert(sessions).values({ ...session, lastActiveAt: now });
 
     return session;
 }
 
 export async function validateSessionToken(
     token: string
-): Promise<{ session: Session | null; user: SessionUser | null }> {
+): Promise<{ session: Session | null; user: SessionUser | null; expired: boolean }> {
     const sessionId = hashToken(token);
 
     const result = await db
         .select({
             id: sessions.id,
             userId: sessions.userId,
-            expiresAt: sessions.expiresAt,
+            lastActiveAt: sessions.lastActiveAt,
             email: users.email,
             firstName: users.firstName,
             lastName: users.lastName,
@@ -59,11 +60,26 @@ export async function validateSessionToken(
         .where(eq(sessions.id, sessionId));
 
     if (result.length === 0) {
-        return { session: null, user: null };
+        return { session: null, user: null, expired: false };
     }
 
     const row = result[0];
-    const session: Session = { id: row.id, userId: row.userId, expiresAt: row.expiresAt };
+    const now = Date.now();
+
+    if (now >= row.lastActiveAt.getTime() + SESSION_IDLE_TIMEOUT_MS) {
+        await db.delete(sessions).where(eq(sessions.id, row.id));
+        return { session: null, user: null, expired: true };
+    }
+
+    const expiresAt = new Date(now + SESSION_IDLE_TIMEOUT_MS);
+    if (now - row.lastActiveAt.getTime() >= SESSION_ACTIVITY_PERSIST_INTERVAL_MS) {
+        await db
+            .update(sessions)
+            .set({ lastActiveAt: new Date(now), expiresAt })
+            .where(eq(sessions.id, row.id));
+    }
+
+    const session: Session = { id: row.id, userId: row.userId, expiresAt };
     const user: SessionUser = {
         id: row.userId,
         email: row.email,
@@ -72,17 +88,7 @@ export async function validateSessionToken(
         hasSeenTour: row.tourCompletedAt !== null
     };
 
-    if (Date.now() >= session.expiresAt.getTime()) {
-        await db.delete(sessions).where(eq(sessions.id, session.id));
-        return { session: null, user: null };
-    }
-
-    if (Date.now() >= session.expiresAt.getTime() - SESSION_RENEWAL_THRESHOLD_MS) {
-        session.expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
-        await db.update(sessions).set({ expiresAt: session.expiresAt }).where(eq(sessions.id, session.id));
-    }
-
-    return { session, user };
+    return { session, user, expired: false };
 }
 
 export async function invalidateSession(sessionId: string): Promise<void> {

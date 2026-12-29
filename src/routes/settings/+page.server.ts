@@ -116,6 +116,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 export const actions: Actions = {
     updatePaySchedule: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
@@ -132,6 +133,7 @@ export const actions: Actions = {
 
     updateRecurringBills: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 

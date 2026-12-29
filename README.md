@@ -19,10 +19,10 @@ take-home = pay − recurring bills − one-off bills − savings
   or a flat amount). It then displays the savings amount, the take-home, and the
   pay date. Cards are listed by month.
 - **Accounts** – email + password sign up / log in. Passwords are hashed with
-  bcrypt; sessions are server-side (a hashed token in an `httpOnly` cookie, 30-day
-  expiry with sliding renewal). Failed logins are rate limited: an account locks
-  for 15 minutes after 5 bad attempts, and an IP address after 20, with repeat
-  IP blocks escalating (15 min → 1 h → 4 h → 24 h → 7 days).
+  bcrypt; sessions are server-side (a hashed token in an `httpOnly` cookie,
+  8-hour idle timeout that slides on activity). Failed logins are rate limited:
+  an account locks for 15 minutes after 5 bad attempts, and an IP address after
+  20, with repeat IP blocks escalating (15 min → 1 h → 4 h → 24 h → 7 days).
 - **Password reset** – "Forgot your password?" emails a single-use link that
   expires after 10 minutes. Resetting logs the account out everywhere.
 

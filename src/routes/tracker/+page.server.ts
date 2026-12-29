@@ -203,6 +203,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 export const actions: Actions = {
     createCard: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
@@ -260,6 +261,7 @@ export const actions: Actions = {
 
     updateCard: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
@@ -328,6 +330,7 @@ export const actions: Actions = {
 
     deleteCard: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
@@ -348,6 +351,7 @@ export const actions: Actions = {
 
     createGoal: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
@@ -372,6 +376,7 @@ export const actions: Actions = {
 
     updateGoal: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
@@ -401,6 +406,7 @@ export const actions: Actions = {
 
     deleteGoal: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
@@ -427,6 +433,7 @@ export const actions: Actions = {
 
     adjustGoal: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
@@ -466,6 +473,7 @@ export const actions: Actions = {
 
     deleteGoalAdjustment: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
@@ -485,6 +493,7 @@ export const actions: Actions = {
 
     setGoalCompleted: async ({ request, locals }) => {
         if (!locals.user) {
+            if (locals.sessionExpired) redirect(303, '/login');
             return fail(401);
         }
 
